@@ -14,3 +14,108 @@
 :root .toggle-turn-speed-button-slow:hover:not(.suppress-hover) {
   background-image: url("../../../systems/cosmere-rpg/assets/icons/svg/combat/icon_combat_slow_turn_hover.svg");
 }
+
+/* ============================================================
+   Advanced Encounters Resource HUD
+   Replaces the standard movement HUD when CAE is active.
+   Sits in the same DOM slot (beside the portrait).
+   ============================================================ */
+
+/* Outer container – vertical stack of action groups + movement */
+.ae-resource-hud,
+.extended-combat-hud .movement-hud.ae-resource-hud {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 6px;
+  min-width: 56px;
+}
+
+/* One row per ActionGroup */
+.ae-action-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.ae-group-label {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-light-7, #aaa);
+  line-height: 1;
+}
+
+/* Pip strip */
+.ae-pips {
+  display: flex;
+  flex-direction: row;
+  gap: 3px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Individual pip – Cosmere font icon glyph */
+i.ae-pip {
+  font-family: var(--cosmere-font-icons) !important;
+  font-style: normal;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--color-warm-2, #e8c060);
+  cursor: default;
+  flex-shrink: 0;
+}
+
+/* Spent pip – greyed out */
+i.ae-pip.ae-pip-spent {
+  opacity: 0.25;
+}
+
+/* ── Movement budget section ──────────────────────────────── */
+
+.ae-movement-section {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  padding-top: 4px;
+}
+
+.ae-movement-section .movement-spaces {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ae-movement-section .movement-space {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: rgba(255,255,255,0.12);
+}
+
+.ae-movement-section .movement-space.ae-movement-granted {
+  background: var(--color-warm-2, #e8c060);
+  opacity: 0.85;
+}
+
+.ae-movement-section .movement-text {
+  font-size: 10px;
+  color: var(--color-text-light-5, #ccc);
+  line-height: 1.2;
+}
+
+.ae-movement-section .movement-text img {
+  width: 12px;
+  height: 12px;
+  vertical-align: middle;
+  object-fit: contain;
+}
+
+.ae-movement-section .movement-current {
+  font-weight: bold;
+  color: var(--color-warm-2, #e8c060);
+}

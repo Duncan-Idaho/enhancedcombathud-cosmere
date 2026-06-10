@@ -3,12 +3,67 @@ import { CosmereTurnPanel } from "./ui/turn-panel/index.js";
 import CosmereSkillsDrawer from "./ui/drawer.js";
 import CosmereWeaponSets from "./ui/weapon-sets.js"
 import CosmereMovementHUD from "./ui/movement-hud.js";
+import AdvancedEncountersResourceHud from "./ui/advanced-encounters-resource-hud.js";
 import CosmereRestButtons from "./ui/rest-buttons.js";
 import CosmereStrikeHUD from "./ui/strike-hud.js";
 import CosmereActionHUD from "./ui/action-hud.js";
 import setupUtilities from "./utilities.js";
 import registerSettings from "./settings.js";
 import { MODULE_ID, refreshAllActions } from "./utilities.js";
+
+const ADVANCED_ENCOUNTERS_ID = "cosmere-advanced-encounters";
+
+// ---------------------------------------------------------------------------
+// Turn and Movement Lifecycle Tracking
+// ---------------------------------------------------------------------------
+
+/**
+ * Track movement per mode as the token physically moves on the canvas.
+ * Relies on the v12 updateToken hook (after movement has occurred and not been blocked).
+ */
+Hooks.on("updateToken", (token, changes) => {
+    // Only care if x, y, or elevation changed (meaning they actually moved)
+    if (!("x" in changes || "y" in changes || "elevation" in changes)) return;
+
+    if (!game.combat?.started || !token.inCombat) return;
+
+    // Use movementHistory array from Foundry core to find the cost of the latest movement segment
+    const history = token.movementHistory;
+    if (!history?.length) return;
+    
+    // The very last segment added corresponds to this update
+    const lastMove = history[history.length - 1];
+    const cost = lastMove.cost;
+    if (!cost) return;
+
+    const combatant = game.combat.getCombatantsByToken(token)?.[0];
+    if (!combatant) return;
+
+    // Only track if it's currently their phase
+    if (game.combat.combatant?.id !== combatant.id) return;
+
+    const mode = token.movementAction || "walk";
+    const currentConsumed = combatant.getFlag(MODULE_ID, "consumedMovement") || {};
+    
+    const newConsumed = {
+        ...currentConsumed,
+        [mode]: (currentConsumed[mode] || 0) + cost
+    };
+
+    combatant.setFlag(MODULE_ID, "consumedMovement", newConsumed);
+});
+
+/**
+ * Reset tracked consumed movement when turns change
+ */
+Hooks.on("updateCombat", (combat, updates) => {
+    if ("turn" in updates || "round" in updates) {
+        const combatant = combat.combatant;
+        if (combatant) {
+            combatant.unsetFlag(MODULE_ID, "consumedMovement");
+        }
+    }
+});
 
 Hooks.once("argonInit", (CoreHUD) => {
     console.log("Loading Cosmere Combat HUD");
@@ -34,7 +89,11 @@ Hooks.once("argonInit", (CoreHUD) => {
 
     CoreHUD.defineMainPanels(mainPanels);
     CoreHUD.defineWeaponSets(CosmereWeaponSets);
-    CoreHUD.defineMovementHud(CosmereMovementHUD);
+    if (game.modules.get(ADVANCED_ENCOUNTERS_ID)?.active) {
+        CoreHUD.defineMovementHud(AdvancedEncountersResourceHud);
+    } else {
+        CoreHUD.defineMovementHud(CosmereMovementHUD);
+    }
     CoreHUD.defineButtonHud(CosmereRestButtons);
     CoreHUD.defineSupportedActorTypes(["character", "adversary"]);
 });
@@ -43,10 +102,11 @@ Hooks.once("argonInit", (CoreHUD) => {
 Hooks.once("init", registerSettings);
 Hooks.once("ready", setupUtilities);
 
-// Argon has no listener for updateCombatant (e.g. toggleTurnSpeed, markActivated).
-// Call updateVisibility on all combat panels so buttons re-render on combatant changes.
+// Argon has no listener for updateCombatant (e.g. toggleTurnSpeed, markActivated, CAE action use).
+// Refresh combat panel visibility and the resource HUD (pips + movement budget) on any combatant change.
 Hooks.on("updateCombatant", () => {
     ui.ARGON?.components?.combat?.forEach((p) => p.updateVisibility());
+    ui.ARGON?.components?.movement?.updateResource?.();
 });
 
 Hooks.on("renderSettingsConfig", (app, html, data) => {

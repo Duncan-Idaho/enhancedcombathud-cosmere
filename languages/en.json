@@ -1,5 +1,9 @@
 {
   "enhancedcombathud-cosmere-rpg": {
+    "action": {
+      "manual": "Manual",
+      "groupBase": "Base"
+    },
     "turn": {
       "panel": "Turn",
       "start": "Start Turn",
