@@ -27,14 +27,14 @@ Hooks.on("updateToken", (token, changes) => {
 
     if (!game.combat?.started || !token.inCombat) return;
 
-    // Use movementHistory array from Foundry core to find the cost of the latest movement segment
+    // Use movementHistory array from Foundry core to find the total cost of all movement segments
     const history = token.movementHistory;
-    if (!history?.length) return;
-    
-    // The very last segment added corresponds to this update
-    const lastMove = history[history.length - 1];
-    const cost = lastMove.cost;
-    if (!cost) return;
+    if (!history) return;
+
+    let totalHistory = 0;
+    for (const move of history) {
+        totalHistory += (move.cost || 0);
+    }
 
     const combatant = game.combat.getCombatantsByToken(token)?.[0];
     if (!combatant) return;
@@ -45,10 +45,24 @@ Hooks.on("updateToken", (token, changes) => {
     const mode = token.movementAction || "walk";
     const currentConsumed = combatant.getFlag(MODULE_ID, "consumedMovement") || {};
     
-    const newConsumed = {
-        ...currentConsumed,
-        [mode]: (currentConsumed[mode] || 0) + cost
-    };
+    let totalFlag = 0;
+    for (const key of Object.keys(currentConsumed)) {
+        totalFlag += (currentConsumed[key] || 0);
+    }
+
+    const delta = totalHistory - totalFlag;
+
+    if (delta === 0) return;
+
+    const newConsumed = { ...currentConsumed };
+
+    if (delta > 0) {
+        newConsumed[mode] = (newConsumed[mode] || 0) + delta;
+    } else {
+        // Delta is negative (e.g. GM hit Undo)
+        // Subtract the absolute delta from the current mode, floor at 0
+        newConsumed[mode] = Math.max(0, (newConsumed[mode] || 0) - Math.abs(delta));
+    }
 
     combatant.setFlag(MODULE_ID, "consumedMovement", newConsumed);
 });

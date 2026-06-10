@@ -72,19 +72,16 @@ export default class AdvancedEncountersResourceHud extends CONFIG.ARGON.Movement
 
         // ── Section A: Action groups ────────────────────────────────────────
         for (const group of combatant.actionsAvailableGroups ?? []) {
-            el.appendChild(this._buildGroupRow(group, "1"));
+            el.appendChild(this._buildGroupRow(group, "action"));
         }
 
         // ── Section A: Reaction groups ──────────────────────────────────────
         for (const group of combatant.reactionsAvailable ?? []) {
-            el.appendChild(this._buildGroupRow(group, "r"));
+            el.appendChild(this._buildGroupRow(group, "reaction"));
         }
 
         // ── Section B: Movement budget ──────────────────────────────────────
-        const movementBudget = combatant.getFlag(AE_MODULE_ID, "remainingMovementFromLastAction");
-        if (movementBudget) {
-            el.appendChild(this._buildMovementSection(movementBudget));
-        }
+        el.appendChild(this._buildMovementSection(combatant));
     }
 
     // -----------------------------------------------------------------------
@@ -93,14 +90,14 @@ export default class AdvancedEncountersResourceHud extends CONFIG.ARGON.Movement
 
     /**
      * Build one row of cosmere-icon pips for a single ActionGroup.
-     * Remaining pips use the active glyph; spent pips are dimmed.
+     * Uses a single character with CSS masking for partial spend states.
      * No click handlers — display only.
      *
      * @param {object} group       - CAE ActionGroup instance
-     * @param {string} glyph       - Cosmere font character: "1" for actions, "r" for reactions
+     * @param {string} type        - "action" or "reaction"
      * @returns {HTMLElement}
      */
-    _buildGroupRow(group, glyph) {
+    _buildGroupRow(group, type) {
         const row = document.createElement("div");
         row.classList.add("ae-action-group");
 
@@ -116,14 +113,42 @@ export default class AdvancedEncountersResourceHud extends CONFIG.ARGON.Movement
         const pips = document.createElement("div");
         pips.classList.add("ae-pips");
 
-        const total = group.max ?? 0;
-        const remaining = group.remaining ?? 0;
+        let total = group.max ?? 0;
+        let remaining = group.remaining ?? 0;
+        
+        let charsToRender = [];
+        if (type === "reaction") {
+            // Reactions are typically 'r' repeated
+            for (let i = 0; i < total; i++) {
+                charsToRender.push({
+                    glyph: "r",
+                    spentRatio: i >= remaining ? 100 : 0
+                });
+            }
+        } else {
+            // Actions use condensed glyphs (1, 2, 3)
+            let tempTotal = total;
+            let tempRemaining = remaining;
+            
+            while (tempTotal > 0) {
+                let size = Math.min(tempTotal, 3);
+                let glyphRem = Math.max(0, Math.min(tempRemaining, size));
+                
+                charsToRender.push({
+                    glyph: size.toString(),
+                    spentRatio: size === 0 ? 0 : ((size - glyphRem) / size) * 100
+                });
+                
+                tempTotal -= size;
+                tempRemaining -= size;
+            }
+        }
 
-        for (let i = 0; i < total; i++) {
+        for (const pipObj of charsToRender) {
             const icon = document.createElement("i");
             icon.classList.add("cosmere-icon", "ae-pip");
-            icon.classList.toggle("ae-pip-spent", i >= remaining);
-            icon.textContent = glyph;
+            icon.textContent = pipObj.glyph;
+            icon.style.setProperty("--pip-spent-ratio", `${pipObj.spentRatio}%`);
             pips.appendChild(icon);
         }
 
@@ -132,58 +157,90 @@ export default class AdvancedEncountersResourceHud extends CONFIG.ARGON.Movement
     }
 
     /**
-     * Build the movement budget display for the current token movement mode.
+     * Build the movement matrix display.
+     * Iterates over all movement modes and builds groups for valid ones.
      *
-     * @param {Record<string, number>} movementBudget
+     * @param {Combatant} combatant
      * @returns {HTMLElement}
      */
-    _buildMovementSection(movementBudget) {
+    _buildMovementSection(combatant) {
         const section = document.createElement("div");
-        section.classList.add("ae-movement-section");
+        section.classList.add("ae-movement-matrix");
 
-        const mode = this.token?.document?.movementAction ?? "walk";
-        const grantedFeet = movementBudget[mode] ?? 0;
+        const activeMode = this.token?.document?.movementAction ?? "walk";
         const sceneDistance = canvas?.scene?.dimensions?.distance ?? 5;
-        const grantedSquares = Math.floor(grantedFeet / sceneDistance);
+        
+        // Grab remaining actions for potential movement
+        const baseGroup = combatant.actionsAvailableGroups?.find(g => (g.name ?? "base") === "base");
+        const remainingActions = baseGroup?.remaining ?? 0;
 
-        // Spaces bar — always at least one cell so the section stays visible
-        const spacesEl = document.createElement("div");
-        spacesEl.classList.add("movement-spaces");
-        const cells = Math.max(grantedSquares, 1);
-        for (let i = 0; i < cells; i++) {
-            const space = document.createElement("div");
-            space.classList.add("movement-space");
-            if (i < grantedSquares) space.classList.add("ae-movement-granted");
-            spacesEl.appendChild(space);
+        const consumedMovementFlags = combatant.getFlag("enhancedcombathud-cosmere-rpg", "consumedMovement") || {};
+        const remainingMovementFlags = combatant.getFlag(AE_MODULE_ID, "remainingMovementFromLastAction") || {};
+
+        const movementModes = ["walk", "swim", "fly", "burrow", "climb"];
+
+        for (const mode of movementModes) {
+            const actorSpeed = this.actor?.system?.movement?.[mode]?.rate?.value ?? 0;
+            const consumedFeet = consumedMovementFlags[mode] ?? 0;
+            const budgetFeet = remainingMovementFlags[mode] ?? 0;
+            
+            // Only show mode if actor naturally has it, or has moved/banked it
+            if (actorSpeed <= 0 && consumedFeet <= 0 && budgetFeet <= 0) continue;
+
+            const baseSpeedSquares = Math.max(1, Math.floor(actorSpeed / sceneDistance));
+            const consumedSquares = Math.floor(consumedFeet / sceneDistance);
+            const budgetSquares = Math.floor(budgetFeet / sceneDistance);
+            const isSelected = (mode === activeMode);
+            const potentialSquares = isSelected ? (remainingActions * baseSpeedSquares) : 0;
+            
+            // Render the mode group
+            const groupEl = document.createElement("div");
+            groupEl.classList.add("ae-mode-group");
+            if (isSelected) groupEl.classList.add("ae-mode-active");
+
+            // Build grid wrapper with inline height constraint
+            const gridEl = document.createElement("div");
+            gridEl.classList.add("ae-grid-container");
+            // Set max-height so css flex-column wraps at the base speed line
+            // e.g. 5 squares * (24px square + 4px gap)
+            gridEl.style.maxHeight = `${baseSpeedSquares * 34}px`;
+
+            // 1. Consumed (Solid Grey)
+            for (let i = 0; i < consumedSquares; i++) {
+                const sq = document.createElement("div");
+                sq.classList.add("ae-movement-square", "consumed");
+                gridEl.appendChild(sq);
+            }
+
+            // 2. Budget (Solid Blue)
+            for (let i = 0; i < budgetSquares; i++) {
+                const sq = document.createElement("div");
+                sq.classList.add("ae-movement-square", "budget");
+                gridEl.appendChild(sq);
+            }
+
+            // 3. Potential (Hollow)
+            for (let i = 0; i < potentialSquares; i++) {
+                const sq = document.createElement("div");
+                sq.classList.add("ae-movement-square", "potential");
+                gridEl.appendChild(sq);
+            }
+            
+            groupEl.appendChild(gridEl);
+
+            // Labels
+            const labelEl = document.createElement("div");
+            labelEl.classList.add("ae-mode-label");
+            let labelHtml = `<span>${consumedFeet} / ${budgetFeet} ft</span><br/><span class="ae-mode-name">${mode}</span>`;
+            if (isSelected && potentialSquares > 0) {
+                labelHtml += `<br/><span class="ae-mode-potential">+${actorSpeed * remainingActions} ft pot.</span>`;
+            }
+            labelEl.innerHTML = labelHtml;
+            groupEl.appendChild(labelEl);
+
+            section.appendChild(groupEl);
         }
-        section.appendChild(spacesEl);
 
-        // Text: squares remaining + movement icon
-        const textEl = document.createElement("div");
-        textEl.classList.add("movement-text");
-
-        const inner = document.createElement("div");
-        const currentSpan = document.createElement("span");
-        currentSpan.classList.add("movement-current");
-        currentSpan.textContent = String(grantedSquares);
-        inner.appendChild(currentSpan);
-
-        const movementIcon = CONFIG.Token?.movement?.actions?.[mode]?.img;
-        if (movementIcon) {
-            const img = document.createElement("img");
-            img.src = movementIcon;
-            inner.appendChild(img);
-        } else {
-            const icon = document.createElement("i");
-            icon.classList.add("fas", "fa-person-walking");
-            inner.appendChild(icon);
-        }
-        textEl.appendChild(inner);
-
-        textEl.appendChild(document.createElement("br"));
-        textEl.appendChild(document.createTextNode(`${grantedFeet} ft`));
-
-        section.appendChild(textEl);
         return section;
     }
 
@@ -202,5 +259,8 @@ export default class AdvancedEncountersResourceHud extends CONFIG.ARGON.Movement
 
     _onNewRound(combat, updates) {
         this.updateResource();
+    }   
+
+    onTokenUpdate(updates, context) {
     }
 }

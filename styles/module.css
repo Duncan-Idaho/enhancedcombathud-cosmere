@@ -26,7 +26,7 @@
 .extended-combat-hud .movement-hud.ae-resource-hud {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   padding: 4px 6px;
   min-width: 56px;
 }
@@ -57,65 +57,105 @@
 }
 
 /* Individual pip – Cosmere font icon glyph */
+/* Uses background-clip to dynamically empty from left to right (or bottom-up if preferred) */
 i.ae-pip {
   font-family: var(--cosmere-font-icons) !important;
   font-style: normal;
-  font-size: 18px;
+  font-size: 30px; /* Increased from 18px per user request */
   line-height: 1;
-  color: var(--color-warm-2, #e8c060);
   cursor: default;
   flex-shrink: 0;
+  
+  /* Gradient clipping for partial spend:
+     - var(--pip-spent-ratio) dictates how much of the icon is grayed.
+     - e.g. 33% spent -> First 33% is #555, remaining 67% is gold.
+  */
+  background: linear-gradient(
+    to top,
+    var(--color-text-light-3, #ccc) 0%,
+    var(--color-text-light-3, #ccc) calc(100% - var(--pip-spent-ratio)),
+    rgba(255, 255, 255, 0.25) calc(100% - var(--pip-spent-ratio)),
+    rgba(255, 255, 255, 0.25) 100%
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
-/* Spent pip – greyed out */
-i.ae-pip.ae-pip-spent {
-  opacity: 0.25;
+/* ── Movement Matrix section ──────────────────────────────── */
+
+.ae-movement-matrix {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 6px;
 }
 
-/* ── Movement budget section ──────────────────────────────── */
-
-.ae-movement-section {
+/* Mode block (Walk, Fly, etc.) */
+.ae-mode-group {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 4px;
-  margin-top: 4px;
-  border-top: 1px solid rgba(255,255,255,0.1);
-  padding-top: 4px;
+  gap: 6px;
+  opacity: 0.6; /* Dim inactive modes slightly */
+  transition: opacity 0.2s;
 }
 
-.ae-movement-section .movement-spaces {
+.ae-mode-active {
+  opacity: 1.0;
+}
+
+/* Flex-container that wraps downwards into columns */
+.ae-grid-container {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  gap: 4px;
+  /* max-height is set inline dynamically based on base speed (e.g. 5 boxes) */
 }
 
-.ae-movement-section .movement-space {
-  width: 8px;
-  height: 8px;
-  border-radius: 1px;
-  background: rgba(255,255,255,0.12);
+/* Single Movement Box */
+.ae-movement-square {
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  box-sizing: border-box;
 }
 
-.ae-movement-section .movement-space.ae-movement-granted {
-  background: var(--color-warm-2, #e8c060);
-  opacity: 0.85;
+/* Solid White for naturally consumed movement */
+.ae-movement-square.consumed {
+  background: white;
+  border: 1px solid white;
 }
 
-.ae-movement-section .movement-text {
-  font-size: 10px;
+/* Solid Blue for available budget from last action */
+.ae-movement-square.budget {
+  background: #3e82cc; 
+  border: 1px solid #3e82cc;
+}
+
+/* Hollow for potential movement that could be generated with remaining actions */
+.ae-movement-square.potential {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+/* Labels to the right of the grid */
+.ae-mode-label {
+  font-size: 18px;
   color: var(--color-text-light-5, #ccc);
-  line-height: 1.2;
+  line-height: 1.1;
 }
 
-.ae-movement-section .movement-text img {
-  width: 12px;
-  height: 12px;
-  vertical-align: middle;
-  object-fit: contain;
-}
-
-.ae-movement-section .movement-current {
+.ae-mode-name {
+  text-transform: capitalize;
   font-weight: bold;
-  color: var(--color-warm-2, #e8c060);
+}
+
+.ae-mode-potential {
+  font-size: 16px;
+  color: #888;
+  font-style: italic;
 }
