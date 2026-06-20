@@ -71,7 +71,7 @@ i.ae-pip {
      - e.g. 33% spent -> First 33% is #555, remaining 67% is gold.
   */
   background: linear-gradient(
-    to top,
+    to left,
     var(--color-text-light-3, #ccc) 0%,
     var(--color-text-light-3, #ccc) calc(100% - var(--pip-spent-ratio)),
     rgba(255, 255, 255, 0.25) calc(100% - var(--pip-spent-ratio)),
@@ -96,7 +96,7 @@ i.ae-pip {
 /* Mode block (Walk, Fly, etc.) */
 .ae-mode-group {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   align-items: center;
   gap: 6px;
   opacity: 0.6; /* Dim inactive modes slightly */
