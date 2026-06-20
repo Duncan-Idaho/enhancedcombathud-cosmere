@@ -179,6 +179,12 @@ export default class AdvancedEncountersResourceHud extends CONFIG.ARGON.Movement
 
         const movementModes = ["walk", "swim", "fly", "burrow", "climb"];
 
+        const createMovementSquare = (type) => {
+            const sq = document.createElement("div");
+            sq.classList.add("ae-movement-square", type);
+            return sq;
+        };
+
         for (const mode of movementModes) {
             const actorSpeed = this.actor?.system?.movement?.[mode]?.rate?.value ?? 0;
             const consumedFeet = consumedMovementFlags[mode] ?? 0;
@@ -188,10 +194,13 @@ export default class AdvancedEncountersResourceHud extends CONFIG.ARGON.Movement
             if (actorSpeed <= 0 && consumedFeet <= 0 && budgetFeet <= 0) continue;
 
             const baseSpeedSquares = Math.max(1, Math.floor(actorSpeed / sceneDistance));
-            const consumedSquares = Math.floor(consumedFeet / sceneDistance);
-            const budgetSquares = Math.floor(budgetFeet / sceneDistance);
+            const consumedSquares = Math.max(0, Math.floor(consumedFeet / sceneDistance));
+            const budgetSquares = Math.max(0, Math.floor(budgetFeet / sceneDistance));
             const isSelected = (mode === activeMode);
-            const potentialSquares = isSelected ? (remainingActions * baseSpeedSquares) : 0;
+            const safeRemainingActions = Math.max(0, remainingActions);
+            const committedSquares = consumedSquares + budgetSquares;
+            const committedColumns = Math.max(1, Math.ceil(committedSquares / baseSpeedSquares));
+            const potentialColumns = isSelected ? safeRemainingActions : 0;
             
             // Render the mode group
             const groupEl = document.createElement("div");
@@ -203,25 +212,40 @@ export default class AdvancedEncountersResourceHud extends CONFIG.ARGON.Movement
             gridEl.classList.add("ae-grid-container");
             gridEl.style.setProperty("--ae-grid-rows", String(baseSpeedSquares));
 
-            // 1. Consumed (Solid Grey)
-            for (let i = 0; i < consumedSquares; i++) {
-                const sq = document.createElement("div");
-                sq.classList.add("ae-movement-square", "consumed");
-                gridEl.appendChild(sq);
+            // Build committed movement columns: consumed first, then budget.
+            let remainingConsumed = consumedSquares;
+            let remainingBudget = budgetSquares;
+            for (let colIdx = 0; colIdx < committedColumns; colIdx++) {
+                const columnEl = document.createElement("div");
+                columnEl.classList.add("ae-action-column");
+
+                for (let rowIdx = 0; rowIdx < baseSpeedSquares; rowIdx++) {
+                    if (remainingConsumed > 0) {
+                        columnEl.appendChild(createMovementSquare("consumed"));
+                        remainingConsumed -= 1;
+                        continue;
+                    }
+                    if (remainingBudget > 0) {
+                        columnEl.appendChild(createMovementSquare("budget"));
+                        remainingBudget -= 1;
+                        continue;
+                    }
+                    break;
+                }
+
+                gridEl.appendChild(columnEl);
             }
 
-            // 2. Budget (Solid Blue)
-            for (let i = 0; i < budgetSquares; i++) {
-                const sq = document.createElement("div");
-                sq.classList.add("ae-movement-square", "budget");
-                gridEl.appendChild(sq);
-            }
+            // Build one full potential column per remaining action for active mode.
+            for (let actionIdx = 0; actionIdx < potentialColumns; actionIdx++) {
+                const columnEl = document.createElement("div");
+                columnEl.classList.add("ae-action-column");
 
-            // 3. Potential (Hollow)
-            for (let i = 0; i < potentialSquares; i++) {
-                const sq = document.createElement("div");
-                sq.classList.add("ae-movement-square", "potential");
-                gridEl.appendChild(sq);
+                for (let rowIdx = 0; rowIdx < baseSpeedSquares; rowIdx++) {
+                    columnEl.appendChild(createMovementSquare("potential"));
+                }
+
+                gridEl.appendChild(columnEl);
             }
             
             groupEl.appendChild(gridEl);
@@ -230,7 +254,7 @@ export default class AdvancedEncountersResourceHud extends CONFIG.ARGON.Movement
             const labelEl = document.createElement("div");
             labelEl.classList.add("ae-mode-label");
             let labelHtml = `<span>${consumedFeet} / ${budgetFeet} ft</span><br/><span class="ae-mode-name">${mode}</span>`;
-            if (isSelected && potentialSquares > 0) {
+            if (isSelected && safeRemainingActions > 0) {
                 labelHtml += `<br/><span class="ae-mode-potential">+${actorSpeed * remainingActions} ft pot.</span>`;
             }
             labelEl.innerHTML = labelHtml;

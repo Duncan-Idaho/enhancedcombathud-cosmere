@@ -110,10 +110,12 @@ i.ae-pip {
 /* Flex-container that wraps downwards into columns */
 .ae-grid-container {
   display: flex;
-  flex-flow: column wrap;
-  align-content: flex-start;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-start;
   --ae-grid-rows: 1;
   --ae-grid-gap: 4px;
+  --ae-grid-column-gap: 8px;
   --ae-grid-default-size: 30px;
   --ae-grid-normal-rows: 6;
   --ae-grid-max-fit-height: calc(
@@ -129,8 +131,18 @@ i.ae-pip {
     / var(--ae-grid-rows)
   );
   --ae-grid-square-size: min(var(--ae-grid-default-size), max(1px, var(--ae-grid-computed-size)));
-  gap: var(--ae-grid-gap);
+  gap: var(--ae-grid-column-gap);
   max-height: var(--ae-grid-max-fit-height);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.ae-action-column {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: var(--ae-grid-gap);
+  flex: 0 0 auto;
 }
 
 /* Single Movement Box */
@@ -139,6 +151,7 @@ i.ae-pip {
   height: var(--ae-grid-square-size);
   border-radius: 4px;
   box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 /* Solid White for naturally consumed movement */
