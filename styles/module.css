@@ -112,14 +112,31 @@ i.ae-pip {
   display: flex;
   flex-flow: column wrap;
   align-content: flex-start;
-  gap: 4px;
-  /* max-height is set inline dynamically based on base speed (e.g. 5 boxes) */
+  --ae-grid-rows: 1;
+  --ae-grid-gap: 4px;
+  --ae-grid-default-size: 30px;
+  --ae-grid-normal-rows: 6;
+  --ae-grid-max-fit-height: calc(
+    (var(--ae-grid-normal-rows) * var(--ae-grid-default-size))
+    + ((var(--ae-grid-normal-rows) - 1) * var(--ae-grid-gap))
+  );
+  --ae-grid-natural-height: calc(
+    (var(--ae-grid-default-size) * var(--ae-grid-rows))
+    + ((var(--ae-grid-rows) - 1) * var(--ae-grid-gap))
+  );
+  --ae-grid-computed-size: calc(
+    (var(--ae-grid-max-fit-height) - ((var(--ae-grid-rows) - 1) * var(--ae-grid-gap)))
+    / var(--ae-grid-rows)
+  );
+  --ae-grid-square-size: min(var(--ae-grid-default-size), max(1px, var(--ae-grid-computed-size)));
+  gap: var(--ae-grid-gap);
+  max-height: var(--ae-grid-max-fit-height);
 }
 
 /* Single Movement Box */
 .ae-movement-square {
-  width: 30px;
-  height: 30px;
+  width: var(--ae-grid-square-size);
+  height: var(--ae-grid-square-size);
   border-radius: 4px;
   box-sizing: border-box;
 }

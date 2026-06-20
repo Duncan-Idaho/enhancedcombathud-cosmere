@@ -201,9 +201,7 @@ export default class AdvancedEncountersResourceHud extends CONFIG.ARGON.Movement
             // Build grid wrapper with inline height constraint
             const gridEl = document.createElement("div");
             gridEl.classList.add("ae-grid-container");
-            // Set max-height so css flex-column wraps at the base speed line
-            // e.g. 5 squares * (24px square + 4px gap)
-            gridEl.style.maxHeight = `${baseSpeedSquares * 34}px`;
+            gridEl.style.setProperty("--ae-grid-rows", String(baseSpeedSquares));
 
             // 1. Consumed (Solid Grey)
             for (let i = 0; i < consumedSquares; i++) {
