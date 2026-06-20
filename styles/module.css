@@ -189,3 +189,72 @@ i.ae-pip {
   color: #888;
   font-style: italic;
 }
+
+/* === Skills drawer - grid mode === */
+
+.cosmere-skills-drawer.skills-grid-mode .collapsible-panel {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+}
+
+.cosmere-skills-drawer.skills-grid-mode .collapsible-panel li.ability.ability-title {
+  grid-column: 1 / -1;
+  padding: 6px 8px 2px;
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+
+.cosmere-skills-drawer.skills-grid-mode .collapsible-panel li.ability:not(.ability-title) {
+  display: grid;
+  padding: 0;
+  min-height: 76px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.cosmere-skills-drawer.skills-grid-mode .collapsible-panel li.ability:not(.ability-title):hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.cosmere-skills-drawer.skills-grid-mode .collapsible-panel li.ability:not(.ability-title) > span {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 100%;
+  gap: 0;
+  padding: 0 6px;
+}
+
+.cosmere-skills-drawer.skills-grid-mode .cosmere-skill-icon {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+  display: block;
+}
+
+.cosmere-skills-drawer.skills-grid-mode .cosmere-skill-icon:not(.cosmere-skill-icon-surge) {
+  filter: invert(95%);
+}
+
+.cosmere-skills-drawer.skills-grid-mode .cosmere-skill-mod {
+  font-size: 1.7em;
+  line-height: 1;
+  min-width: 1.4em;
+  min-height: 1.4em;
+  padding: 0.12em;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.78);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}

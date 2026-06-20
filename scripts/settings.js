@@ -86,4 +86,18 @@ export default function registerSettings() {
         type: Boolean,
         onChange: () => ui.ARGON.refresh(),
     });
+
+    game.settings.register(MODULE_ID, "skillsDrawerLayout", {
+        name: "enhancedcombathud-cosmere-rpg.settings.skillsDrawerLayout.name",
+        hint: "enhancedcombathud-cosmere-rpg.settings.skillsDrawerLayout.hint",
+        scope: override ? "world" : "client",
+        config: true,
+        type: String,
+        choices: {
+            text: "enhancedcombathud-cosmere-rpg.settings.skillsDrawerLayout.text",
+            grid: "enhancedcombathud-cosmere-rpg.settings.skillsDrawerLayout.grid",
+        },
+        default: "grid",
+        onChange: () => ui.ARGON?.refresh?.(),
+    });
 }

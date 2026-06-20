@@ -31,3 +31,20 @@ This module is for use with the [Argon - Combat HUD (CORE)](https://foundryvtt.c
 - Implement action cost tracking when using actions during combat
 - ~~Tooltips to provide information about actions on hover~~ Completed!
 - . . . and more?
+
+## Icon credits
+
+Skill icons in the grid layout are used under their respective open licenses.
+
+**game-icons.net** (CC BY 3.0):
+- Lorc - sprint, battle-axe, feather, hood, anvil-impact, brain, book-cover, terror, light-bulb, campfire, drama-masks, flying-flag
+- Delapouite - lockpicks, yin-yang
+- Skoll - stiletto, talk
+- Sbed - health-normal
+
+License: https://creativecommons.org/licenses/by/3.0/
+
+**Font Awesome 6 Free** (Icons: CC BY 4.0):
+- eye
+
+License: https://fontawesome.com/license/free

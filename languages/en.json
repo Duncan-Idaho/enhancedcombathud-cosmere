@@ -4,6 +4,19 @@
       "manual": "Manual",
       "groupBase": "Base"
     },
+    "settings": {
+      "skillsDrawerLayout": {
+        "name": "Skills drawer layout",
+        "hint": "Choose between a text list or a compact icon grid for the Skills drawer.",
+        "text": "Text list",
+        "grid": "Icon grid"
+      }
+    },
+    "skills": {
+      "group": {
+        "surge": "Surge"
+      }
+    },
     "turn": {
       "panel": "Turn",
       "start": "Start Turn",
